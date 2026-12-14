@@ -214,7 +214,7 @@ class Admin {
 		echo '<input type="hidden" name="action" value="fgc_save_status">';
 		echo '<div class="fgc-karte"><h2>Modus</h2><p>Was Besucher sehen, wenn der Wartungsmodus an ist. Angemeldete Admins sehen immer die normale Seite.</p><fieldset class="fgc-modi">';
 		foreach ( self::MODES as $k => $label ) {
-			printf( '<label class="fgc-mode" data-mode="%1$s"><input type="radio" name="mode" value="%1$s"%2$s> <strong>%3$s</strong><small>%4$s</small></label>', esc_attr( $k ), checked( $s['mode'], $k, false ), esc_html( self::KURZ[ $k ] ?? $label ), esc_html( $hinweis[ $k ] ?? '' ) );
+			printf( '<label class="fgc-mode" data-mode="%1$s"><input type="radio" name="mode" value="%1$s"%2$s> <strong>%3$s</strong><small>%4$s</small></label>', esc_attr( $k ), checked( $s['mode'], $k, false ), esc_html( self::KURZ[ $k ] ), esc_html( $hinweis[ $k ] ) );
 		}
 		echo '</fieldset></div>';
 		echo '<div class="fgc-karte"><h2>Gestaltung und Zeitraum</h2>';
@@ -294,7 +294,7 @@ class Admin {
 		echo '</div><div class="fgc-karte"><h2>Weitere Links</h2>';
 		printf( '<p><label><input type="checkbox" name="show_login" value="1"%s> Login-Link anzeigen</label></p>', checked( ! empty( $s['show_login'] ), true, false ) );
 		foreach ( array( 1, 2 ) as $number ) {
-			printf( '<div class="fgc-zeile"><label for="fgc-social%d-label">Social-Link %d</label><div><input class="regular-text" id="fgc-social%d-label" name="social%d_label" value="%s" placeholder="Bezeichnung"> <input class="regular-text" type="url" name="social%d_url" value="%s" placeholder="https://…" aria-label="Social-Link URL"></div></div>', $number, $number, $number, $number, esc_attr( $s[ 'social' . $number . '_label' ] ), $number, esc_attr( $s[ 'social' . $number . '_url' ] ) );
+			printf( '<div class="fgc-zeile"><label for="fgc-social%d-label">Social-Link %d</label><div><input class="regular-text" id="fgc-social%d-label" name="social%d_label" value="%s" placeholder="Bezeichnung"> <input class="regular-text" type="url" name="social%d_url" value="%s" placeholder="https://…" aria-label="Social-Link URL"></div></div>', absint( $number ), absint( $number ), absint( $number ), absint( $number ), esc_attr( $s[ 'social' . $number . '_label' ] ), absint( $number ), esc_attr( $s[ 'social' . $number . '_url' ] ) );
 		}
 		echo '</div>';
 		submit_button( 'Inhalte speichern' );
@@ -455,7 +455,7 @@ class Admin {
 			$this->back( 'status', 'error', 'Achtung: Selbsttest fehlgeschlagen: ' . sanitize_text_field( $response->get_error_message() ) );
 		}
 		$headers = wp_remote_retrieve_headers( $response );
-		if ( is_object( $headers ) && method_exists( $headers, 'getAll' ) ) {
+		if ( is_object( $headers ) ) {
 			$headers = $headers->getAll();
 		} else {
 			$headers = (array) $headers;
@@ -557,16 +557,16 @@ class Admin {
 			'values' => $values,
 			'show_login' => isset( $_POST['show_login'] ), // phpcs:ignore WordPress.Security.NonceVerification -- guard() prüft die Nonce.
 			'social1_label' => isset( $_POST['social1_label'] ) && is_scalar( $_POST['social1_label'] ) ? sanitize_text_field( wp_unslash( $_POST['social1_label'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification
-			'social1_url' => Settings::clean_http_url( isset( $_POST['social1_url'] ) ? wp_unslash( $_POST['social1_url'] ) : '' ), // phpcs:ignore WordPress.Security.NonceVerification
+			'social1_url' => Settings::clean_http_url( isset( $_POST['social1_url'] ) && is_scalar( $_POST['social1_url'] ) ? esc_url_raw( wp_unslash( $_POST['social1_url'] ) ) : '' ), // phpcs:ignore WordPress.Security.NonceVerification
 			'social2_label' => isset( $_POST['social2_label'] ) && is_scalar( $_POST['social2_label'] ) ? sanitize_text_field( wp_unslash( $_POST['social2_label'] ) ) : '', // phpcs:ignore WordPress.Security.NonceVerification
-			'social2_url' => Settings::clean_http_url( isset( $_POST['social2_url'] ) ? wp_unslash( $_POST['social2_url'] ) : '' ), // phpcs:ignore WordPress.Security.NonceVerification
+			'social2_url' => Settings::clean_http_url( isset( $_POST['social2_url'] ) && is_scalar( $_POST['social2_url'] ) ? esc_url_raw( wp_unslash( $_POST['social2_url'] ) ) : '' ), // phpcs:ignore WordPress.Security.NonceVerification
 		);
 		foreach ( array( 'impressum', 'datenschutz' ) as $kind ) {
 			$page_id = isset( $_POST[ $kind . '_page' ] ) ? absint( wp_unslash( $_POST[ $kind . '_page' ] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
 			$page    = $page_id ? get_post( $page_id ) : null;
 			$valid_page = $page && 'page' === $page->post_type && 'publish' === $page->post_status;
 			$changes[ $kind . '_page' ] = $valid_page ? $page_id : 0;
-			$changes[ $kind . '_url' ]  = $valid_page ? '' : Settings::clean_http_url( isset( $_POST[ $kind . '_url' ] ) ? wp_unslash( $_POST[ $kind . '_url' ] ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification
+			$changes[ $kind . '_url' ]  = $valid_page ? '' : Settings::clean_http_url( isset( $_POST[ $kind . '_url' ] ) && is_scalar( $_POST[ $kind . '_url' ] ) ? esc_url_raw( wp_unslash( $_POST[ $kind . '_url' ] ) ) : '' ); // phpcs:ignore WordPress.Security.NonceVerification
 		}
 		Settings::update( $changes );
 		Cache::flush();
@@ -578,8 +578,7 @@ class Admin {
 	public function handle_save_access() {
 		$this->guard( 'fgc_save_access', 'manage_options' );
 		// phpcs:disable WordPress.Security.NonceVerification
-		$raw_roles = isset( $_POST['roles'] ) && is_array( $_POST['roles'] ) ? wp_unslash( $_POST['roles'] ) : array(); // phpcs:ignore WordPress.Security.NonceVerification
-		$roles = array_map( static function ( $role ) { return is_scalar( $role ) ? sanitize_key( $role ) : ''; }, $raw_roles );
+		$roles = isset( $_POST['roles'] ) && is_array( $_POST['roles'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['roles'] ) ) : array(); // phpcs:ignore WordPress.Security.NonceVerification
 		$roles = array_values( array_intersect( $roles, array_keys( wp_roles()->get_names() ) ) );
 		$ips   = isset( $_POST['ips'] ) && is_scalar( $_POST['ips'] ) ? sanitize_textarea_field( wp_unslash( $_POST['ips'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
 		$path_input = isset( $_POST['allow_paths'] ) && is_scalar( $_POST['allow_paths'] ) ? sanitize_textarea_field( wp_unslash( $_POST['allow_paths'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification

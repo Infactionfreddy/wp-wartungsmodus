@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 – 2026-12-14
+
+- **Qualität:** Social-Link-URLs und Rollenliste werden direkt bei der Eingabe bereinigt, Zähler in der Ausgabe escaped, Typangaben und Baseline für PHPStan angepasst. Keine Verhaltensänderung.
+
 ## 1.4.0 – 2026-12-10
 
 - **Selbsttest:** Statusseite kann die öffentliche Startseite ohne Cookies abrufen und HTTP-Status sowie `noindex` prüfen; Basic-Auth wird als eigener Hinweis erkannt.

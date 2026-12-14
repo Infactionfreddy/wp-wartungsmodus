@@ -107,7 +107,7 @@ class Access {
 	/**
 	 * Pfadliste prüfen. Wildcards sind ausschließlich als abschließendes * erlaubt.
 	 *
-	 * @param string $input Mehrzeilige Liste.
+	 * @param mixed $input Mehrzeilige Liste.
 	 * @return array{paths: string[], invalid: int[]}
 	 */
 	public static function clean_allow_paths( $input ) {
@@ -142,8 +142,8 @@ class Access {
 	/**
 	 * Prüft, ob ein Pfad frei ist (gleiche Regeln wie im Betrieb, ohne Anfrageparameter).
 	 *
-	 * @param string $path  Anfragepfad.
-	 * @param string $extra Ausnahmen.
+	 * @param mixed $path  Anfragepfad.
+	 * @param mixed $extra Ausnahmen.
 	 * @return bool
 	 */
 	public static function allowed_path( $path, $extra ) {
